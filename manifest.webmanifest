@@ -1,0 +1,1 @@
+{"name":"The Wonders Archive","short_name":"Wonders Archive","description":"A bilingual digital museum of the 14 Wonders of the World.","start_url":"./","scope":"./","display":"standalone","background_color":"#17140f","theme_color":"#17140f","icons":[{"src":"./assets/mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
