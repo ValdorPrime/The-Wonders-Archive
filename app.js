@@ -42,13 +42,14 @@ $("#menuBtn").onclick=()=>{let nav=document.querySelector(".desktop-nav");nav.st
 /* Interactive journey map */
 let journeyIndex=0;
 function renderJourney(){
- const stops=$("#journeyStops");
- if(!stops)return;
+ const stops=$("#journeyStops");if(!stops)return;
  stops.innerHTML=wonders.map((w,i)=>{
    const x=12+((w.lon+180)/360)*76;
    const y=16+((90-w.lat)/180)*68;
    return `<button class="journey-stop ${i===journeyIndex?"active":""}" style="left:${x}%;top:${y}%" data-journey="${i}" aria-label="Ir a ${name(w)}" title="${name(w)}">${String(i+1).padStart(2,"0")}</button>`;
  }).join("");
+ const route=$("#journeyRoutePath");
+ if(route){const pts=wonders.map(w=>({x:12+((w.lon+180)/360)*76,y:16+((90-w.lat)/180)*68}));route.setAttribute("d",pts.map((p,i)=>(i?"L":"M")+(p.x*6)+","+(p.y*3.4)).join(" "));}
  updateJourneyScene();
 }
 function updateJourneyScene(){
