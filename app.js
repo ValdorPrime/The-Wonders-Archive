@@ -105,15 +105,24 @@ function applyExpeditionLanguage(){
 }
 function renderFieldNotes(){
  const notes=lang==="es"?[
- ["La única superviviente","La Gran Pirámide de Guiza es la única maravilla antigua que sigue en pie."],["Un misterio histórico","La ubicación y hasta la existencia de los Jardines Colgantes siguen siendo objeto de debate."],["Una palabra que perdura","El nombre de Mausolo dio origen a la palabra «mausoleo»."],["Ingeniería para navegar","El Faro de Alejandría fue una referencia para la navegación del Mediterráneo."],["Una ciudad para el agua","Petra desarrolló canales y cisternas para gestionar el agua en un entorno árido."],["Piedra y paisaje","Machu Picchu integra terrazas, edificios y drenajes en una topografía montañosa."]
+ ["La única superviviente","La Gran Pirámide de Guiza es la única maravilla antigua que sigue en pie."],
+ ["Un misterio sin resolver","No existe consenso arqueológico sobre la ubicación ni la existencia de los Jardines Colgantes."],
+ ["Una ciudad para el agua","Petra creó canales y cisternas para aprovechar el agua en un entorno desértico."]
  ]:[
- ["The sole survivor","The Great Pyramid of Giza is the only ancient wonder still standing."],["A historical mystery","The location and even the existence of the Hanging Gardens remain debated."],["A word that endured","The name Mausolus gave rise to the word “mausoleum”."],["Engineering for navigation","The Lighthouse of Alexandria guided navigation in the Mediterranean."],["A city built around water","Petra developed channels and cisterns to manage water in an arid environment."],["Stone and landscape","Machu Picchu integrates terraces, buildings and drainage into a mountain landscape."]
- ];
+ ["The sole survivor","The Great Pyramid of Giza is the only ancient wonder still standing."],
+ ["An unresolved mystery","There is no archaeological consensus on the location or existence of the Hanging Gardens."],
+ ["A city built around water","Petra developed channels and cisterns to manage water in an arid environment."]
+ ]
  const grid=$("#fieldNoteGrid");if(!grid)return;
  grid.innerHTML=notes.map((n,i)=>'<article class="field-note"><span>NOTE '+String(i+1).padStart(2,"0")+'</span><h4>'+n[0]+'</h4><p>'+n[1]+'</p></article>').join("");
 }
-$("#missionExplore")?.addEventListener("click",()=>{document.querySelector("#explore")?.scrollIntoView({behavior:"smooth"});$("#searchInput")?.focus({preventScroll:true})});
-$("#missionQuiz")?.addEventListener("click",startQuiz);
+document.addEventListener("click",e=>{
+ const action=e.target.closest("[data-expedition-action]");
+ if(!action)return;
+ const kind=action.dataset.expeditionAction;
+ if(kind==="quiz"){e.preventDefault();startQuiz();return}
+ if(kind==="explore"){setTimeout(()=>$("#searchInput")?.focus({preventScroll:true}),450)}
+});
 function toggleFav(id){favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];localStorage.setItem("wonders-favs",JSON.stringify(favorites));renderCards()}
 function openModal(id){$("#"+id).classList.add("open");$("#"+id).setAttribute("aria-hidden","false");document.body.style.overflow="hidden"}function closeModal(id){$("#"+id).classList.remove("open");$("#"+id).setAttribute("aria-hidden","true");document.body.style.overflow=""}
 document.addEventListener("click",e=>{let save=e.target.closest("[data-save]");if(save){e.stopPropagation();toggleFav(+save.dataset.save);return}let card=e.target.closest(".wonder-card");if(card)openDetail(+card.dataset.id);let pin=e.target.closest("[data-pin]");if(pin)openDetail(+pin.dataset.pin);let close=e.target.closest("[data-close]");if(close)closeModal(close.dataset.close);let filterLink=e.target.closest("[data-filter]");if(filterLink&&filterLink.classList.contains("circle-arrow")){filter=filterLink.dataset.filter;document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.filter===filter));renderCards()}});
