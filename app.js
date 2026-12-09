@@ -99,9 +99,7 @@ function updateJourneyScene(){
  const w=wonders[journeyIndex];if(!w)return;
  $("#journeyStops")?.querySelectorAll(".journey-stop").forEach((b,i)=>b.classList.toggle("active",i===journeyIndex));
  const image=$("#journeyImage");image.classList.remove("change");image.style.backgroundImage="none";
- const probe=new Image();probe.onload=()=>{if(journeyIndex===wonders.indexOf(w))image.style.backgroundImage="url('"+probe.src+"')"};
- probe.onerror=()=>fetchWonderPhotos(w.id).then(photos=>{if(journeyIndex===wonders.indexOf(w)&&photos[0])image.style.backgroundImage="url('"+photos[0].url+"')"});
- probe.src=w.image;
+ fetchAccurateWonderImage(w.id).then(url=>{if(journeyIndex===wonders.indexOf(w)&&url)image.style.backgroundImage="url('"+url+"')"});
  requestAnimationFrame(()=>image.classList.add("change"));
  $("#journeyCounter").textContent=String(journeyIndex+1).padStart(2,"0")+" / 14";
  $("#journeyPlace").textContent=w.tag+" · "+(w.era==="ancient"?(lang==="es"?"MUNDO ANTIGUO":"ANCIENT WORLD"):(lang==="es"?"MUNDO MODERNO":"MODERN WORLD"));
@@ -127,6 +125,8 @@ $("#cinemaPlay")?.addEventListener("click",()=>{
  player.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/IVFZVAQyTbU?autoplay=1&rel=0" title="Las siete maravillas antiguas — New7Wonders" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe><a class="cinema-fallback-link" href="https://www.youtube.com/watch?v=IVFZVAQyTbU" target="_blank" rel="noopener">Si el reproductor no aparece, ver en YouTube ↗</a>';
 });
 
+fetchAccurateWonderImage(1).then(url=>{const el=document.querySelector(".ancient-photo");if(url&&el)el.style.backgroundImage="url('"+url+"')"});
+fetchAccurateWonderImage(8).then(url=>{const el=document.querySelector(".modern-photo");if(url&&el)el.style.backgroundImage="url('"+url+"')"});
 function initScrollReveals(){
  const targets=document.querySelectorAll(".cinema-copy,.cinema-player,.journey-heading,.journey-layout,.section-heading,.collection-card,.wonder-card,.timeline-track,.atlas-panel,.study-grid");
  if(!("IntersectionObserver" in window)){targets.forEach(el=>el.classList.add("is-visible"));return}
