@@ -20,46 +20,53 @@ let lang="es",filter="all",favorites=JSON.parse(localStorage.getItem("wonders-fa
 const $=s=>document.querySelector(s);
 function t(k){return copy[lang][k]||k}function name(w){return lang==="es"?w.name:w.en}function place(w){return lang==="es"?w.place:w.enPlace}function field(w,a,b){return lang==="es"?w[a]:w[b]}
 function applyLang(){document.documentElement.lang=lang;document.querySelectorAll("[data-i18n]").forEach(el=>{let k=el.dataset.i18n;if(copy[lang][k])el.innerHTML=copy[lang][k]});document.querySelectorAll("[data-placeholder]").forEach(el=>el.placeholder=t(el.dataset.placeholder));$("#langBtn").textContent=lang==="es"?"EN":"ES";renderCards();renderTimeline();renderPins()}
-const wonderPhotoCache={};
+const wonderPhotoCache={},accurateImageCache={};
+function fetchAccurateWonderImage(id){
+ const w=wonders.find(x=>x.id===id);if(!w)return Promise.resolve(null);
+ if(accurateImageCache[id])return Promise.resolve(accurateImageCache[id]);
+ const url="https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail& pithumbsize=1400&titles="+encodeURIComponent(w.en).replace(/%20/g,"+");
+ return fetch(url.replace("& pithumbsize","&pithumbsize")).then(r=>{if(!r.ok)throw new Error("Wikipedia image unavailable");return r.json()}).then(data=>{
+  const page=Object.values(data.query?.pages||{})[0];const image=page?.thumbnail?.source||null;
+  accurateImageCache[id]=image;return image;
+ }).catch(()=>null);
+}
+function setAccurateImage(img,id){
+ fetchAccurateWonderImage(id).then(url=>{if(url&&img.isConnected){img.onerror=null;img.src=url}});
+}
 function fetchWonderPhotos(id){
  const w=wonders.find(x=>x.id===id);if(!w)return Promise.resolve([]);
  if(wonderPhotoCache[id])return Promise.resolve(wonderPhotoCache[id]);
- const query=encodeURIComponent(w.en+" monument");
- const api="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch="+query+"&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=1200&format=json&origin=*";
+ const query=encodeURIComponent(w.en);
+ const api="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch="+query+"&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url|mime&iiurlwidth=960&format=json&origin=*";
  return fetch(api).then(r=>{if(!r.ok)throw new Error("Commons unavailable");return r.json()}).then(data=>{
   const pages=Object.values(data.query?.pages||{});
   const photos=pages.map(p=>({title:p.title||"Wikimedia Commons",url:p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url,source:p.imageinfo?.[0]?.descriptionurl||"https://commons.wikimedia.org/",mime:p.imageinfo?.[0]?.mime||""}))
-   .filter(p=>p.url&&p.url.startsWith("https://")&&p.mime.startsWith("image/")&&!/\.svg($|\?)/i.test(p.url))
-   .slice(0,6);
+   .filter(p=>p.url&&p.url.startsWith("https://")&&p.mime.startsWith("image/")&&!/\.svg($|\?)/i.test(p.url));
   wonderPhotoCache[id]=photos;return photos;
  }).catch(()=>{wonderPhotoCache[id]=[];return []});
 }
-function fallbackWonderImage(img,id){
- fetchWonderPhotos(id).then(photos=>{
-  const first=photos[0];if(first&&img.isConnected){img.onerror=null;img.src=first.url}
-  else if(img.isConnected){img.classList.add("photo-unavailable")}
- });
-}
+function fallbackWonderImage(img,id){setAccurateImage(img,id)}
 function loadWonderGallery(id){
  const grid=$("#detailGalleryGrid"),status=$("#galleryStatus");if(!grid)return;
- status.textContent=lang==="es"?"Buscando fotografías del archivo…":"Searching the image archive…";
- fetchWonderPhotos(id).then(photos=>{
+ status.textContent=lang==="es"?"Buscando imágenes relacionadas…":"Finding related images…";
+ Promise.all([fetchAccurateWonderImage(id),fetchWonderPhotos(id)]).then(([lead,photos])=>{
   grid.innerHTML="";
-  photos.forEach((photo,i)=>{
+  const w=wonders.find(x=>x.id===id);
+  const all=[...(lead?[{title:name(w),url:lead,source:w.source,verified:true}]:[]),...photos].filter((p,i,a)=>a.findIndex(x=>x.url===p.url)===i).slice(0,7);
+  all.forEach((photo,i)=>{
    const link=document.createElement("a");link.className="gallery-photo";link.href=photo.source;link.target="_blank";link.rel="noopener";
-   const img=document.createElement("img");img.loading="lazy";img.src=photo.url;img.alt=(lang==="es"?"Fotografía de ":"Photograph of ")+name(wonders.find(x=>x.id===id));
+   const img=document.createElement("img");img.loading="lazy";img.src=photo.url;img.alt=(lang==="es"?"Imagen de ":"Image of ")+name(w);
    img.onerror=()=>link.classList.add("failed");
-   const label=document.createElement("span");label.textContent=(lang==="es"?"FOTOGRAFÍA ":"PHOTO ")+String(i+1).padStart(2,"0");
+   const label=document.createElement("span");label.textContent=photo.verified?(lang==="es"?"IMAGEN DEL ARTÍCULO":"ARTICLE IMAGE"):(lang==="es"?"ARCHIVO · "+String(i).padStart(2,"0"):"ARCHIVE · "+String(i).padStart(2,"0"));
    link.append(img,label);grid.append(link);
   });
-  if(photos.length){status.textContent=lang==="es"?photos.length+" imágenes disponibles · Wikimedia Commons":" "+photos.length+" images available · Wikimedia Commons"}
-  else status.textContent=lang==="es"?"No se pudo conectar al archivo de imágenes. La fotografía principal sigue disponible.":"Could not connect to the image archive. The main photograph remains available.";
+  status.textContent=all.length?(lang==="es"?all.length+" imágenes encontradas":" "+all.length+" images found"):(lang==="es"?"No hay imágenes disponibles":"No images available");
  });
 }
-function renderCards(){let q=$("#searchInput").value.toLowerCase().trim();let arr=wonders.filter(w=>(filter==="all"||w.era===filter)&&(!onlyFav||favorites.includes(w.id))&&(name(w).toLowerCase().includes(q)||place(w).toLowerCase().includes(q)||w.tag.toLowerCase().includes(q)));$("#wonderGrid").innerHTML=arr.map(w=>`<article class="wonder-card" data-id="${w.id}" tabindex="0"><div class="wonder-thumb"><img class="wonder-photo" src="${w.image}" alt="${name(w)}" loading="lazy" onerror="fallbackWonderImage(this,${w.id})"><span class="number">${String(w.id).padStart(2,"0")}</span><button class="card-save ${favorites.includes(w.id)?"saved":""}" data-save="${w.id}" aria-label="Guardar favorito">${favorites.includes(w.id)?"♥":"♡"}</button></div><div class="wonder-card-body"><div class="wonder-meta"><span>${w.era==="ancient"?(lang==="es"?"MUNDO ANTIGUO":"ANCIENT WORLD"):(lang==="es"?"MUNDO MODERNO":"MODERN WORLD")}</span><span>${w.tag}</span></div><h3>${name(w)}</h3><p>${field(w,"lead","enLead")}</p><div class="card-more"><span>${lang==="es"?"Abrir expediente":"Open record"}</span><span>↗</span></div></div></article>`).join("");$("#emptyState").hidden=arr.length>0}
+function renderCards(){let q=$("#searchInput").value.toLowerCase().trim();let arr=wonders.filter(w=>(filter==="all"||w.era===filter)&&(!onlyFav||favorites.includes(w.id))&&(name(w).toLowerCase().includes(q)||place(w).toLowerCase().includes(q)||w.tag.toLowerCase().includes(q)));$("#wonderGrid").innerHTML=arr.map(w=>`<article class="wonder-card" data-id="${w.id}" tabindex="0"><div class="wonder-thumb"><img class="wonder-photo" src="${w.image}" alt="${name(w)}" loading="lazy" onerror="fallbackWonderImage(this,${w.id})"><span class="number">${String(w.id).padStart(2,"0")}</span><button class="card-save ${favorites.includes(w.id)?"saved":""}" data-save="${w.id}" aria-label="Guardar favorito">${favorites.includes(w.id)?"♥":"♡"}</button></div><div class="wonder-card-body"><div class="wonder-meta"><span>${w.era==="ancient"?(lang==="es"?"MUNDO ANTIGUO":"ANCIENT WORLD"):(lang==="es"?"MUNDO MODERNO":"MODERN WORLD")}</span><span>${w.tag}</span></div><h3>${name(w)}</h3><p>${field(w,"lead","enLead")}</p><div class="card-more"><span>${lang==="es"?"Abrir expediente":"Open record"}</span><span>↗</span></div></div></article>`).join("");$("#emptyState").hidden=arr.length>0;$("#wonderGrid").querySelectorAll(".wonder-photo").forEach(img=>setAccurateImage(img,+img.closest(".wonder-card").dataset.id))}
 function renderTimeline(){let events=[...wonders].sort((a,b)=>a.year-b.year);$("#timelineTrack").innerHTML=events.map(w=>`<div class="time-item"><strong>${w.year<0?Math.abs(w.year)+" BCE":w.year+" CE"}</strong><span>${name(w)}</span><small>${w.tag}</small></div>`).join("")}
 function renderPins(){$("#mapPins").innerHTML=wonders.map(w=>{let x=(w.lon+180)/360*100,y=(90-w.lat)/180*100;return `<button class="map-pin" style="left:${x}%;top:${y}%" data-pin="${w.id}" title="${name(w)}" aria-label="${name(w)}"></button>`}).join("")}
-function openDetail(id){let w=wonders.find(x=>x.id===id);$("#detailContent").innerHTML=`<div class="detail-hero" style="background-image:url('${w.image}')"><span class="detail-hero-label">${w.era==="ancient"?"ANCIENT WORLD":"MODERN WORLD"} · ${String(w.id).padStart(2,"0")} / 14</span></div><div class="detail-location">${place(w)} · ${w.date}</div><h2 class="detail-title">${name(w)}</h2><p class="detail-lead">${field(w,"lead","enLead")}</p><div class="detail-facts"><div class="fact"><strong>${w.fact}</strong><span>${lang==="es"?"PERIODO":"PERIOD"}</span></div><div class="fact"><strong>${field(w,"size","enSize")}</strong><span>${lang==="es"?"DIMENSIÓN":"SCALE"}</span></div><div class="fact"><strong>${field(w,"material","enMaterial")}</strong><span>${lang==="es"?"MATERIALES":"MATERIALS"}</span></div></div><section class="detail-gallery"><div class="detail-gallery-head"><div><h3>${lang==="es"?"Galería fotográfica":"Photo gallery"}</h3><p>${lang==="es"?"Imágenes adicionales del archivo multimedia.":"Additional images from the media archive."}</p></div><span class="gallery-status" id="galleryStatus">${lang==="es"?"Cargando…":"Loading…"}</span></div><div class="detail-gallery-grid" id="detailGalleryGrid"></div><small class="gallery-credit">${lang==="es"?"Imágenes consultadas desde Wikimedia Commons. Cada fotografía enlaza a su ficha de origen y licencia.":"Images retrieved from Wikimedia Commons. Each photograph links to its source and license record."}</small></section><div class="detail-columns"><div class="detail-block"><h4>${lang==="es"?"Historia y origen":"History & origins"}</h4><p>${field(w,"history","enHistory")}</p></div><div class="detail-block"><h4>${lang==="es"?"Arquitectura":"Architecture"}</h4><p>${field(w,"architecture","enArchitecture")}</p></div><div class="detail-block"><h4>${lang==="es"?"Legado y conservación":"Legacy & conservation"}</h4><p>${field(w,"legacy","enLegacy")}</p></div><div class="detail-block"><h4>${lang==="es"?"Contexto histórico":"Historical context"}</h4><p>${field(w,"period","enPeriod")}. ${lang==="es"?"Esta ficha resume información histórica; consulta la fuente para ampliar detalles y matices.":"This record summarises historical information; consult the source for further detail and nuance."}</p></div></div><p style="margin-top:25px"><a class="detail-source" href="${w.source}" target="_blank" rel="noopener">${lang==="es"?"Consultar fuente histórica":"Consult historical source"} ↗</a></p><button class="button button-gold" id="detailFav" style="margin-top:10px">${favorites.includes(id)?"♥ "+(lang==="es"?"Guardado":"Saved"):"♡ "+(lang==="es"?"Guardar favorito":"Save favourite")}</button>`;$("#detailFav").onclick=()=>{toggleFav(id);openDetail(id)};openModal("detailModal");loadWonderGallery(id)}
+function openDetail(id){let w=wonders.find(x=>x.id===id);$("#detailContent").innerHTML=`<div class="detail-hero" id="detailHero" style="background-image:url('${w.image}')"><span class="detail-hero-label">${w.era==="ancient"?"ANCIENT WORLD":"MODERN WORLD"} · ${String(w.id).padStart(2,"0")} / 14</span></div><div class="detail-location">${place(w)} · ${w.date}</div><h2 class="detail-title">${name(w)}</h2><p class="detail-lead">${field(w,"lead","enLead")}</p><div class="detail-facts"><div class="fact"><strong>${w.fact}</strong><span>${lang==="es"?"PERIODO":"PERIOD"}</span></div><div class="fact"><strong>${field(w,"size","enSize")}</strong><span>${lang==="es"?"DIMENSIÓN":"SCALE"}</span></div><div class="fact"><strong>${field(w,"material","enMaterial")}</strong><span>${lang==="es"?"MATERIALES":"MATERIALS"}</span></div></div><section class="detail-gallery"><div class="detail-gallery-head"><div><h3>${lang==="es"?"Galería fotográfica":"Photo gallery"}</h3><p>${lang==="es"?"Fotografías y referencias visuales relacionadas con este lugar.":"Photographs and visual references related to this place."}</p></div><span class="gallery-status" id="galleryStatus">${lang==="es"?"Cargando…":"Loading…"}</span></div><div class="detail-gallery-grid" id="detailGalleryGrid"></div><small class="gallery-credit">${lang==="es"?"Las imágenes proceden de Wikipedia y Wikimedia Commons; las maravillas desaparecidas pueden mostrarse mediante reconstrucciones.":"Images are from Wikipedia and Wikimedia Commons; lost wonders may be shown through reconstructions."}</small></section><div class="detail-columns"><div class="detail-block"><h4>${lang==="es"?"Historia y origen":"History & origins"}</h4><p>${field(w,"history","enHistory")}</p></div><div class="detail-block"><h4>${lang==="es"?"Arquitectura":"Architecture"}</h4><p>${field(w,"architecture","enArchitecture")}</p></div><div class="detail-block"><h4>${lang==="es"?"Legado y conservación":"Legacy & conservation"}</h4><p>${field(w,"legacy","enLegacy")}</p></div><div class="detail-block"><h4>${lang==="es"?"Contexto histórico":"Historical context"}</h4><p>${field(w,"period","enPeriod")}. ${lang==="es"?"Esta ficha resume información histórica; consulta la fuente para ampliar detalles y matices.":"This record summarises historical information; consult the source for further detail and nuance."}</p></div></div><p style="margin-top:25px"><a class="detail-source" href="${w.source}" target="_blank" rel="noopener">${lang==="es"?"Consultar fuente histórica":"Consult historical source"} ↗</a></p><button class="button button-gold" id="detailFav" style="margin-top:10px">${favorites.includes(id)?"♥ "+(lang==="es"?"Guardado":"Saved"):"♡ "+(lang==="es"?"Guardar favorito":"Save favourite")}</button>`;$("#detailFav").onclick=()=>{toggleFav(id);openDetail(id)};openModal("detailModal");fetchAccurateWonderImage(id).then(url=>{if(url&&$("#detailHero"))$("#detailHero").style.backgroundImage="url('"+url+"')"});loadWonderGallery(id)}
 function toggleFav(id){favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];localStorage.setItem("wonders-favs",JSON.stringify(favorites));renderCards()}
 function openModal(id){$("#"+id).classList.add("open");$("#"+id).setAttribute("aria-hidden","false");document.body.style.overflow="hidden"}function closeModal(id){$("#"+id).classList.remove("open");$("#"+id).setAttribute("aria-hidden","true");document.body.style.overflow=""}
 document.addEventListener("click",e=>{let save=e.target.closest("[data-save]");if(save){e.stopPropagation();toggleFav(+save.dataset.save);return}let card=e.target.closest(".wonder-card");if(card)openDetail(+card.dataset.id);let pin=e.target.closest("[data-pin]");if(pin)openDetail(+pin.dataset.pin);let close=e.target.closest("[data-close]");if(close)closeModal(close.dataset.close);let filterLink=e.target.closest("[data-filter]");if(filterLink&&filterLink.classList.contains("circle-arrow")){filter=filterLink.dataset.filter;document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.filter===filter));renderCards()}});
@@ -115,3 +122,15 @@ $("#cinemaPlay")?.addEventListener("click",()=>{
  const player=$("#cinemaPlayer");if(!player)return;
  player.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/rr64Gcb8Pjk?autoplay=1&rel=0" title="Documental sobre las siete maravillas modernas" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>';
 });
+$("#cinemaPlay")?.addEventListener("click",()=>{
+ const player=$("#cinemaPlayer");if(!player)return;
+ player.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/IVFZVAQyTbU?autoplay=1&rel=0" title="Las siete maravillas antiguas — New7Wonders" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe><a class="cinema-fallback-link" href="https://www.youtube.com/watch?v=IVFZVAQyTbU" target="_blank" rel="noopener">Si el reproductor no aparece, ver en YouTube ↗</a>';
+});
+
+function initScrollReveals(){
+ const targets=document.querySelectorAll(".cinema-copy,.cinema-player,.journey-heading,.journey-layout,.section-heading,.collection-card,.wonder-card,.timeline-track,.atlas-panel,.study-grid");
+ if(!("IntersectionObserver" in window)){targets.forEach(el=>el.classList.add("is-visible"));return}
+ const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target)}}),{threshold:.12,rootMargin:"0px 0px -35px 0px"});
+ targets.forEach(el=>{el.classList.add("reveal-on-scroll");observer.observe(el)});
+}
+document.addEventListener("DOMContentLoaded",initScrollReveals);
