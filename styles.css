@@ -49,3 +49,47 @@
 .journey-hint{font-size:8px;letter-spacing:.17em;color:#a99b83}
 @media(max-width:760px){.journey-section{padding:75px 5%}.journey-heading{margin-bottom:30px}.journey-layout{grid-template-columns:1fr}.journey-map{min-height:300px}.journey-scene,.journey-scene-content{min-height:470px}.journey-scene-content{padding:25px}.journey-scene-content h3{font-size:43px}.journey-controls{gap:8px}.journey-hint{font-size:7px;letter-spacing:.08em}}
 @media(prefers-reduced-motion:reduce){.journey-route path,.build-block,.build-top,.build-glow{animation:none}.journey-scene-image,.journey-progress,.journey-stop{transition:none}}
+
+/* Mobile spacing and legible illustrated atlas refinements */
+.journey-map{background:linear-gradient(145deg,#d9c9a5,#b9a47a 58%,#9a845c)}
+.journey-map:before{display:none}
+.journey-map-grid{background-image:linear-gradient(#65583b18 1px,transparent 1px),linear-gradient(90deg,#65583b18 1px,transparent 1px);background-size:30px 30px}
+.journey-world{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.world-land path{fill:#e9dfc8;stroke:#8c7957;stroke-width:1.4;stroke-linejoin:round;filter:drop-shadow(1px 2px 1px #4b3c2530)}
+.journey-route{z-index:2}
+.journey-route path{stroke:#9b4c36;stroke-width:3;stroke-dasharray:5 7;filter:drop-shadow(0 1px 1px #fff7)}
+.journey-map-label{z-index:3;text-shadow:0 1px #f3e8d2}
+.journey-stops{z-index:4}
+.journey-stop{width:34px;height:34px;min-width:34px;min-height:34px;border:2px solid #f6e9cf;background:#75402e;font-size:10px;box-shadow:0 0 0 4px #75402e35,0 2px 8px #2b1d1455}
+.journey-stop.active{background:#211b14;color:#f1d49a;transform:translate(-50%,-50%) scale(1.18)}
+.journey-map-footer{z-index:5}
+.journey-scene-image{background-color:#514332}
+.journey-scene-content h3{white-space:pre-line}
+@media(max-width:560px){
+ .topbar{gap:8px;padding:0 14px}
+ .top-actions{gap:9px}
+ .icon-btn,.lang-btn{width:42px;height:42px;min-width:42px;min-height:42px}
+ .menu-btn{display:grid;place-items:center}
+ .archive-tools{gap:14px}
+ .filters{display:flex;flex-wrap:wrap;gap:9px;width:100%}
+ .filter,.favorites-filter{min-height:42px;padding:11px 13px;font-size:10px}
+ .favorites-filter{justify-content:center}
+ .wonder-grid{gap:13px}
+ .card-save{width:38px;height:38px;min-width:38px;min-height:38px}
+ .circle-arrow{width:46px;height:46px}
+ .journey-section{padding:66px 16px}
+ .journey-layout{gap:0}
+ .journey-map{min-height:330px}
+ .journey-map-label{font-size:10px}
+ .journey-stop{width:36px;height:36px;min-width:36px;min-height:36px}
+ .journey-controls{gap:12px;flex-wrap:wrap}
+ .journey-controls>button{width:46px;height:46px;min-width:46px;min-height:46px}
+ .journey-hint{flex-basis:100%;text-align:center;padding-top:6px}
+ .journey-scene-content{padding:24px 20px;min-height:480px}
+ .journey-open{min-height:44px;padding:12px 14px}
+ .journey-scene-bottom{align-items:flex-start;flex-direction:column}
+ .journey-scene-bottom span{line-height:1.6}
+ .journey-stop:focus-visible,.filter:focus-visible{outline:3px solid #fff;outline-offset:3px}
+ .desktop-nav[style*="display: flex"]{gap:16px;padding:20px 22px!important}
+}
+@media(min-width:561px) and (max-width:900px){.journey-layout{grid-template-columns:1fr}.journey-map{min-height:360px}}
