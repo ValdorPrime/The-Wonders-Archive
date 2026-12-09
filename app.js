@@ -19,7 +19,7 @@ en:{introKicker:"A JOURNEY THROUGH TIME",introText:"Fourteen testaments to human
 let lang="es",filter="all",favorites=JSON.parse(localStorage.getItem("wonders-favs")||"[]"),onlyFav=false,quizIndex=0,quizScore=0,quizSet=[];
 const $=s=>document.querySelector(s);
 function t(k){return copy[lang][k]||k}function name(w){return lang==="es"?w.name:w.en}function place(w){return lang==="es"?w.place:w.enPlace}function field(w,a,b){return lang==="es"?w[a]:w[b]}
-function applyLang(){document.documentElement.lang=lang;document.querySelectorAll("[data-i18n]").forEach(el=>{let k=el.dataset.i18n;if(copy[lang][k])el.innerHTML=copy[lang][k]});document.querySelectorAll("[data-placeholder]").forEach(el=>el.placeholder=t(el.dataset.placeholder));$("#langBtn").textContent=lang==="es"?"EN":"ES";renderCards();renderTimeline();renderPins()}
+function applyLang(){document.documentElement.lang=lang;document.querySelectorAll("[data-i18n]").forEach(el=>{let k=el.dataset.i18n;if(copy[lang][k])el.innerHTML=copy[lang][k]});document.querySelectorAll("[data-placeholder]").forEach(el=>el.placeholder=t(el.dataset.placeholder));$("#langBtn").textContent=lang==="es"?"EN":"ES";renderCards();renderTimeline();renderPins();applyExpeditionLanguage()}
 const wonderPhotoCache={},accurateImageCache={};
 function fetchAccurateWonderImage(id){
  const w=wonders.find(x=>x.id===id);if(!w)return Promise.resolve(null);
@@ -81,14 +81,33 @@ function updateExpedition(){
 function markWonderExplored(id){
  if(!exploredWonders.includes(id)){exploredWonders.push(id);localStorage.setItem("wonders-explored",JSON.stringify(exploredWonders));updateExpedition()}
 }
+function applyExpeditionLanguage(){
+ const en=lang==="en";
+ const set=(s,v)=>{const el=$(s);if(el)el.textContent=v};
+ set(".expedition-heading h2",en?"Your next expedition.":"Tu próxima expedición.");
+ set(".expedition-heading>p:last-child",en?"Discover the stories behind every monument. Complete stages, record findings and build your own explorer's journal.":"Descubre las historias que hay detrás de cada monumento. Completa etapas, registra hallazgos y construye tu propio diario de exploración.");
+ set(".expedition-kicker",en?"THE EXPLORER'S JOURNAL":"DIARIO DEL EXPLORADOR");
+ set("#expeditionProgressLabel",en?"Wonders explored":"Maravillas exploradas");
+ const cards=document.querySelectorAll(".mission-card");
+ const missionCopy=en?[
+  ["FIRST STAGE","Open a record","Choose a wonder in the archive and discover its history, architecture and legacy.","Choose a wonder ↗"],
+  ["KNOWLEDGE TEST","Beat the challenge","Answer the history quiz and show what you have learned.","Start challenge ↗"],
+  ["CARTOGRAPHER","Consult the atlas","Locate a wonder on the map and follow its coordinates.","Open atlas ↗"]
+ ]:[
+  ["PRIMERA ETAPA","Abre un expediente","Elige una maravilla en el archivo y descubre su historia, arquitectura y legado.","Elegir maravilla ↗"],
+  ["PRUEBA DE CONOCIMIENTO","Supera el desafío","Responde el cuestionario histórico y demuestra lo que has aprendido.","Iniciar desafío ↗"],
+  ["CARTÓGRAFO","Consulta el atlas","Localiza una maravilla en el mapa y sigue sus coordenadas.","Abrir atlas ↗"]
+ ];
+ cards.forEach((card,i)=>{const p=card.querySelector(".eyebrow"),h=card.querySelector("h3"),desc=card.querySelector("p:not(.eyebrow)"),action=card.querySelector(".mission-action");if(p)p.textContent=missionCopy[i][0];if(h)h.textContent=missionCopy[i][1];if(desc)desc.textContent=missionCopy[i][2];if(action)action.textContent=missionCopy[i][3]});
+ set(".field-notes-title h3",en?"Field notes.":"Apuntes de exploración.");
+ set(".field-notes-title>p:last-child",en?"Small discoveries that help us see history with fresh eyes.":"Pequeños hallazgos para mirar la historia con otros ojos.");
+ renderFieldNotes();
+}
 function renderFieldNotes(){
- const notes=[
- ["La única superviviente","La Gran Pirámide de Guiza es la única maravilla antigua que sigue en pie."],
- ["Un misterio histórico","La ubicación y hasta la existencia de los Jardines Colgantes siguen siendo objeto de debate."],
- ["Una palabra que perdura","El nombre de Mausolo dio origen a la palabra «mausoleo»."],
- ["Ingeniería para navegar","El Faro de Alejandría fue una referencia para la navegación del Mediterráneo."],
- ["Una ciudad para el agua","Petra desarrolló canales y cisternas para gestionar el agua en un entorno árido."],
- ["Piedra y paisaje","Machu Picchu integra terrazas, edificios y drenajes en una topografía montañosa."]
+ const notes=lang==="es"?[
+ ["La única superviviente","La Gran Pirámide de Guiza es la única maravilla antigua que sigue en pie."],["Un misterio histórico","La ubicación y hasta la existencia de los Jardines Colgantes siguen siendo objeto de debate."],["Una palabra que perdura","El nombre de Mausolo dio origen a la palabra «mausoleo»."],["Ingeniería para navegar","El Faro de Alejandría fue una referencia para la navegación del Mediterráneo."],["Una ciudad para el agua","Petra desarrolló canales y cisternas para gestionar el agua en un entorno árido."],["Piedra y paisaje","Machu Picchu integra terrazas, edificios y drenajes en una topografía montañosa."]
+ ]:[
+ ["The sole survivor","The Great Pyramid of Giza is the only ancient wonder still standing."],["A historical mystery","The location and even the existence of the Hanging Gardens remain debated."],["A word that endured","The name Mausolus gave rise to the word “mausoleum”."],["Engineering for navigation","The Lighthouse of Alexandria guided navigation in the Mediterranean."],["A city built around water","Petra developed channels and cisterns to manage water in an arid environment."],["Stone and landscape","Machu Picchu integrates terraces, buildings and drainage into a mountain landscape."]
  ];
  const grid=$("#fieldNoteGrid");if(!grid)return;
  grid.innerHTML=notes.map((n,i)=>'<article class="field-note"><span>NOTE '+String(i+1).padStart(2,"0")+'</span><h4>'+n[0]+'</h4><p>'+n[1]+'</p></article>').join("");
