@@ -91,8 +91,10 @@ function renderJourney(){
 function updateJourneyScene(){
  const w=wonders[journeyIndex];if(!w)return;
  $("#journeyStops")?.querySelectorAll(".journey-stop").forEach((b,i)=>b.classList.toggle("active",i===journeyIndex));
- const image=$("#journeyImage");image.classList.remove("change");
- image.style.backgroundImage="url('"+w.image+"')";
+ const image=$("#journeyImage");image.classList.remove("change");image.style.backgroundImage="none";
+ const probe=new Image();probe.onload=()=>{if(journeyIndex===wonders.indexOf(w))image.style.backgroundImage="url('"+probe.src+"')"};
+ probe.onerror=()=>fetchWonderPhotos(w.id).then(photos=>{if(journeyIndex===wonders.indexOf(w)&&photos[0])image.style.backgroundImage="url('"+photos[0].url+"')"});
+ probe.src=w.image;
  requestAnimationFrame(()=>image.classList.add("change"));
  $("#journeyCounter").textContent=String(journeyIndex+1).padStart(2,"0")+" / 14";
  $("#journeyPlace").textContent=w.tag+" · "+(w.era==="ancient"?(lang==="es"?"MUNDO ANTIGUO":"ANCIENT WORLD"):(lang==="es"?"MUNDO MODERNO":"MODERN WORLD"));
