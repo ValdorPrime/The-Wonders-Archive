@@ -38,4 +38,37 @@ function updateCompare(){let a=wonders.find(w=>w.id===+$("#compareA").value),b=w
 $("#compareOpen").onclick=()=>{renderCompare();openModal("compareModal")};$("#compareA").onchange=updateCompare;$("#compareB").onchange=updateCompare;
 $("#enterBtn").onclick=()=>$("#intro").classList.add("out");$("#skipIntro").onclick=()=>$("#intro").classList.add("out");if(sessionStorage.getItem("introSeen"))$("#intro").classList.add("out");else{sessionStorage.setItem("introSeen","1")}
 $("#menuBtn").onclick=()=>{let nav=document.querySelector(".desktop-nav");nav.style.display=nav.style.display==="flex"?"none":"flex";nav.style.position="absolute";nav.style.top="64px";nav.style.left="0";nav.style.right="0";nav.style.padding="22px";nav.style.background="#eee7d9";nav.style.flexDirection="column";nav.style.zIndex="90"};
-renderCards();renderTimeline();renderPins();if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+
+/* Interactive journey map */
+let journeyIndex=0;
+function renderJourney(){
+ const stops=$("#journeyStops");
+ if(!stops)return;
+ stops.innerHTML=wonders.map((w,i)=>{
+   const x=12+((w.lon+180)/360)*76;
+   const y=16+((90-w.lat)/180)*68;
+   return `<button class="journey-stop ${i===journeyIndex?"active":""}" style="left:${x}%;top:${y}%" data-journey="${i}" aria-label="Ir a ${name(w)}" title="${name(w)}">${String(i+1).padStart(2,"0")}</button>`;
+ }).join("");
+ updateJourneyScene();
+}
+function updateJourneyScene(){
+ const w=wonders[journeyIndex];if(!w)return;
+ $("#journeyStops")?.querySelectorAll(".journey-stop").forEach((b,i)=>b.classList.toggle("active",i===journeyIndex));
+ const image=$("#journeyImage");image.classList.remove("change");
+ image.style.backgroundImage="url('"+w.image+"')";
+ requestAnimationFrame(()=>image.classList.add("change"));
+ $("#journeyCounter").textContent=String(journeyIndex+1).padStart(2,"0")+" / 14";
+ $("#journeyPlace").textContent=w.tag+" · "+(w.era==="ancient"?(lang==="es"?"MUNDO ANTIGUO":"ANCIENT WORLD"):(lang==="es"?"MUNDO MODERNO":"MODERN WORLD"));
+ $("#journeyTitle").textContent=name(w);
+ $("#journeyLead").textContent=field(w,"lead","enLead");
+ $("#journeyDate").textContent=w.date+" · "+field(w,"period","enPeriod");
+ $("#journeyProgress").style.width=((journeyIndex+1)/wonders.length*100)+"%";
+ $("#journeyOpen").textContent=lang==="es"?"Explorar expediente ↗":"Open historical record ↗";
+}
+function changeJourney(step){journeyIndex=(journeyIndex+step+wonders.length)%wonders.length;updateJourneyScene()}
+$("#journeyStops")?.addEventListener("click",e=>{const b=e.target.closest("[data-journey]");if(!b)return;journeyIndex=+b.dataset.journey;updateJourneyScene()});
+$("#journeyPrev")?.addEventListener("click",()=>changeJourney(-1));
+$("#journeyNext")?.addEventListener("click",()=>changeJourney(1));
+$("#journeyOpen")?.addEventListener("click",()=>openDetail(wonders[journeyIndex].id));
+
+renderCards();renderTimeline();renderPins();renderJourney();if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
